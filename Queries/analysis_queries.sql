@@ -177,3 +177,82 @@ INNER JOIN locations
 LEFT JOIN feedback
     ON visits.visit_id = feedback.visit_id
 ORDER BY visits.arrival_time;
+
+SELECT AVG(total_visits) AS average_visits
+FROM (
+    SELECT COUNT(visits.visit_id) AS total_visits
+    FROM visits
+    INNER JOIN services
+        ON visits.service_id = services.service_id
+    INNER JOIN locations
+        ON services.location_id = locations.location_id
+    GROUP BY locations.location_name
+) AS location_visits;
+
+SELECT locations.location_name,
+       COUNT(visits.visit_id) AS total_visits
+FROM visits
+INNER JOIN services
+    ON visits.service_id = services.service_id
+INNER JOIN locations
+    ON services.location_id = locations.location_id
+GROUP BY locations.location_name
+HAVING COUNT(visits.visit_id) > (
+    SELECT AVG(total_visits)
+    FROM (
+        SELECT COUNT(visits.visit_id) AS total_visits
+        FROM visits
+        INNER JOIN services
+            ON visits.service_id = services.service_id
+        INNER JOIN locations
+            ON services.location_id = locations.location_id
+        GROUP BY locations.location_name
+    ) AS location_visits
+);
+SELECT customer_name
+FROM customers
+WHERE customer_id IN (
+    SELECT customer_id
+    FROM visits
+    GROUP BY customer_id
+    HAVING COUNT(visit_id) > 1
+);
+SELECT customers.customer_name,
+       visits.visit_id,
+       TIMESTAMPDIFF(
+           MINUTE,
+           visits.arrival_time,
+           visits.service_start
+       ) AS waiting_time_minutes
+FROM visits
+INNER JOIN customers
+    ON visits.customer_id = customers.customer_id
+WHERE TIMESTAMPDIFF(
+    MINUTE,
+    visits.arrival_time,
+    visits.service_start
+) = (
+    SELECT MAX(
+        TIMESTAMPDIFF(
+            MINUTE,
+            arrival_time,
+            service_start
+        )
+    )
+    FROM visits
+);
+
+SELECT DISTINCT locations.location_name
+FROM visits
+INNER JOIN services
+    ON visits.service_id = services.service_id
+INNER JOIN locations
+    ON services.location_id = locations.location_id;
+    
+SELECT *
+FROM customers
+LIMIT 3;
+SELECT *
+FROM customers
+ORDER BY customer_id DESC
+LIMIT 3;
